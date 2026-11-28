@@ -28,6 +28,7 @@ In the `spring-context` package, the application context contains an example of 
 - **Observer**: The [`ApplicationListener.java`](https://github.com/spring-projects/spring-framework/blob/main/spring-context/src/main/java/org/springframework/context/ApplicationListener.java) interface is the observer. It is also a functional interface with one abstract method, `onApplicationEvent(ApplicationEvent event)` to define what the observer would do on receiving a message from the subject.
 
 - **Concrete observer**: One example of a concrete observer is the [`ResourceUrlProvider.java`](https://github.com/spring-projects/spring-framework/blob/main/spring-webmvc/src/main/java/org/springframework/web/servlet/resource/ResourceUrlProvider.java#L143) in Spring MVC, which handles how a Spring web application displays static resources. Here, the observer expects a `ContextRefreshedEvent` event type and updates the resource handlers once notified.
+  - This event is published in the abstract base class [`AbstractApplicationContext`](https://github.com/spring-projects/spring-framework/blob/fe4f1859749febef72762b4b86e1ffff5d2d989c/spring-context/src/main/java/org/springframework/context/support/AbstractApplicationContext.java#L1006) when the application performs a refresh.
 
 > Describe the collaboration between the roles as found in the source code. For example, if the "Strategy" pattern is used, describe how the context class delegates the actual implementation of an algorithm to the strategy class.
 
@@ -44,7 +45,7 @@ public class AnotherContextRefreshListener implements ApplicationListener<Contex
 
     @Override
     public void onApplicationEvent(ContextRefreshedEvent event) {
-        logger.info("CONTEXT REFRESHED")
+        logger.info("CONTEXT REFRESHED!!!")
     }
 
 }
@@ -52,4 +53,4 @@ public class AnotherContextRefreshListener implements ApplicationListener<Contex
 
 # UML Diagram
 
-TODO
+![uml](./uml/uml.svg)
