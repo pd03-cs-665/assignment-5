@@ -14,7 +14,9 @@ This assignment identifies a design pattern that can be found in the [Spring fra
 
 https://github.com/pd03-cs-665/assignment-5
 
-# Examining the Code
+# Observer Pattern
+
+## Examining the Code
 
 > Identify the class or interface that plays a specific role in the design pattern. For example, if the design pattern is the "Strategy" pattern, identify which class plays the role of the context, which class plays the role of the strategy, etc.
 
@@ -38,7 +40,7 @@ The main benefits of the observer pattern still stands even with this abstractio
 
 > Identify where another class can be easily added and describe why it is useful to do so. For example, if the design pattern is the "Observer" pattern, identify where another observer class can be added and explain why it is easy and useful to add another observer class to the project.
 
-Additional observers can easily be added with no effect to the existing subject and observers, since it will only need to extend from the existing `ApplicationListener` interface. Because event subscription is automatically handled based on what event type `onApplicationEvent` method requires. For example, if we want a special log for when `ContextRefreshedEvent` occurs, we can add a new class:
+Additional observers can easily be added with no effect to the existing subject and observers, since it will only need to extend from the existing `ApplicationListener` interface. Further, event subscription is automatically handled based on what event type `onApplicationEvent` method requires. For example, if we want a special log for when `ContextRefreshedEvent` occurs, we can add a new class:
 
 ```java
 public class AnotherContextRefreshListener implements ApplicationListener<ContextRefreshedEvent> {
@@ -51,6 +53,53 @@ public class AnotherContextRefreshListener implements ApplicationListener<Contex
 }
 ```
 
-# UML Diagram
+## UML Diagram
 
-![uml](./uml/uml.svg)
+![uml](./uml/observer/uml.svg)
+
+# Decorator Pattern
+
+## Examining the Code
+
+> Identify the class or interface that plays a specific role in the design pattern. For example, if the design pattern is the "Strategy" pattern, identify which class plays the role of the context, which class plays the role of the strategy, etc.
+
+In the `spring-web` package, the web server uses the **Decorator design pattern** to extend functionalities for handling web requests.
+
+- **Component Interface**: The common interface that both the decorator and the base object is the [`WebHandler.java`](https://github.com/spring-projects/spring-framework/blob/main/spring-web/src/main/java/org/springframework/web/server/WebHandler.java#L24) interface. It defines only one function `handle()` for handling the web server exchange.
+
+- **Concrete Component**: There are a couple of concrete implementations of the `WebHandler` interface. One example is the [`ResourceWebHandler`](https://github.com/spring-projects/spring-framework/blob/main/spring-webflux/src/main/java/org/springframework/web/reactive/resource/ResourceWebHandler.java), which in its implementation of `handle()`, reads the request headers and media type.
+
+- **Decorator**: The decorator class is the [`WebHandlerDecorator`](https://github.com/spring-projects/spring-framework/blob/main/spring-web/src/main/java/org/springframework/web/server/handler/WebHandlerDecorator.java), which implements from the `WebHandler` interface. Further, it is initalized with a `WebHandler`object. Both these details are key parts of this design pattern, as the decorator should add new behavior and not modify current ones. In the source code, the `handle()` function directly calls the delegate.
+
+- **Concrete Decorator**: One example of a concrete class that extends from `WebHandlerDecorator` is the [`ExceptionHandlingWebHandler`](https://github.com/spring-projects/spring-framework/blob/main/spring-web/src/main/java/org/springframework/web/server/handler/ExceptionHandlingWebHandler.java). This decorator adds additional exception management to the exisiting web-handling functionality. In it's implementation, it calls the parent's handle function `super.handle()`, but it is wrapped around a try-catch block.
+
+> Describe the collaboration between the roles as found in the source code. For example, if the "Strategy" pattern is used, describe how the context class delegates the actual implementation of an algorithm to the strategy class.
+
+The main intent of using the decorator pattern in this context is to add additional behavior to `WebHandler` without having to modify the original code. Because both the decorator and the component share the same interface, the decorator can keep a reference of what the original `handle()` function can be -- we can see that in the concrete decorator, it still calls `super.handle()` to make sure the actual handling behavior does not change.
+
+This relationship also means the decorator is only responsible for the additional behavior it is adding, and it does not matter how the concrete component behaviors (i.e. `ExceptionHandlingWebHandler` can work with `ResourceWebHandler` or any other `WebHandler` types). This allows for chaining, meaning one original concrete WebHandler object can have multiple decorators added, such as in here in [`WebHttpHandlerBuilder`](https://github.com/spring-projects/spring-framework/blob/fe4f1859749febef72762b4b86e1ffff5d2d989c/spring-web/src/main/java/org/springframework/web/server/adapter/WebHttpHandlerBuilder.java#L417) where one handler has two decorators added, while still maintained as the same object.
+
+> Identify where another class can be easily added and describe why it is useful to do so. For example, if the design pattern is the "Observer" pattern, identify where another observer class can be added and explain why it is easy and useful to add another observer class to the project.
+
+Any future decorators can be extended from the `WebHandlerDecorator` class without impacting the `WebHandler` source code nor other existing decorators. For example, we can create a decorator that logs whenever a request is handled:
+
+```java
+public class SomeLoggingWebHandler extends WebHandlerDecorator {
+	public SomeLoggingWebHandler(WebHandler delegate) {
+		super(delegate);
+	}
+
+	@Override
+	public Mono<Void> handle(ServerWebExchange exchange) {
+        logger.info("HANDLING THE EXCHANGE!!!");
+        return super.handle(exchange);
+	}
+}
+```
+
+We would want to create this decorator instead of modifying the `WebHandler` source code directly, as it could create unintentional side-effects, and we might not want to have this behavior exist in all `WebHandler`s. We could create another concrete class with the `WebHandler` interface, but that would require changing the type of all existing `WebHandler`s. This design pattern allows us to extend the original functionality without impacting existing code, following the open/closed principle.
+
+## UML Diagram
+
+![uml](./uml/decorator/uml.svg)
+
