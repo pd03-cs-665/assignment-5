@@ -34,7 +34,7 @@ In the `spring-context` package, the application context contains an example of 
 
 > Describe the collaboration between the roles as found in the source code. For example, if the "Strategy" pattern is used, describe how the context class delegates the actual implementation of an algorithm to the strategy class.
 
-The observer pattern that the Spring framework here diverges slightly from the traditional observer pattern -- the subject is not responsible for maintaining the list of observers (and the methods to add/remove them), but that responsibility is further abstracted to the [`SimpleApplicationEventMulticaster`](https://github.com/spring-projects/spring-framework/blob/main/spring-context/src/main/java/org/springframework/context/event/SimpleApplicationEventMulticaster.java) class to handle. This design choice is mostly because the application event class is already abstracted, and observers should only be notified on events that it is interested (ex. concrete observer `ResourceUrlProvider` is only interested in the `ContextRefreshedEvent` events).
+The observer pattern that the Spring framework here diverges slightly from the traditional observer pattern -- the subject is not responsible for maintaining the list of observers (and the methods to add/remove them), but that responsibility is further abstracted to the [`SimpleApplicationEventMulticaster`](https://github.com/spring-projects/spring-framework/blob/main/spring-context/src/main/java/org/springframework/context/event/SimpleApplicationEventMulticaster.java) class to handle. This design choice is mostly because the application event class is already abstracted, and observers should only be notified on events that it is interested (ex. concrete observer `ResourceUrlProvider` is only interested in the `ContextRefreshedEvent` events. See the [Template pattern](#template-pattern) write-up for an example of when this event happens.).
 
 The main benefits of the observer pattern still stands even with this abstraction, however, as the event listeners (observers) are still decoupled both from how other listeners react to the events and how the events are published. The concrete observer `ResourceUrlProvider` has no concern on when and how `ContextRefreshedEvent` occurs, but only listens when a Spring component publishes this type of event.
 
@@ -102,4 +102,56 @@ We would want to create this decorator instead of modifying the `WebHandler` sou
 ## UML Diagram
 
 ![uml](./uml/decorator/uml.svg)
+
+# Template Pattern
+
+## Examining the Code
+
+> Identify the class or interface that plays a specific role in the design pattern. For example, if the design pattern is the "Strategy" pattern, identify which class plays the role of the context, which class plays the role of the strategy, etc.
+
+The abstract base class `AbstractApplicationContext` defines a template for the [`refresh()`](https://github.com/spring-projects/spring-framework/blob/fe4f1859749febef72762b4b86e1ffff5d2d989c/spring-context/src/main/java/org/springframework/context/support/AbstractApplicationContext.java#L571) method using the **Template design pattern**.
+
+- **Abstract Class**: The abstract class that contains a template is the [`AbstractApplicationContext`](https://github.com/spring-projects/spring-framework/blob/main/spring-context/src/main/java/org/springframework/context/support/AbstractApplicationContext.java) class. Specifically, the `refresh()` method contains a template with the steps:
+  - `prepareRefresh()`
+  - `prepareBeanFactory(beanFactory)`
+  - (Optional) `postProcessBeanFactory(beanFactory)`
+  - `initMessageSource()`
+  - `initApplicationEventMulticaster()`
+  - (Optional) `onRefresh()`
+  - `registerListeners()`
+  - `finishBeanFactoryInitialization(beanFactory)`
+  - `finishRefresh()`
+    - Sidenote: This method calls `publishEvent()` to notify listeners, discussed in the [Observer pattern](#observer-pattern) section of this assignment.
+
+  The optional steps are defined in the class, but does nothing by default. This allows the subclasses to implement these steps to execute in the order it is called. Further, the template method also defines shared error handling steps:
+  - `destroyBeans()`
+  - `cancelRefresh(ex)`
+
+- **Concrete Class**: The `AbstractApplicationContext` class is extended by concrete class [`GenericApplicationContext`](https://github.com/spring-projects/spring-framework/blob/main/spring-context/src/main/java/org/springframework/context/support/GenericApplicationContext.java), which is able to call `refresh()` to run through the pre-defined steps (in order).
+  - The abstract class is also further abstracted a couple times (to `AbstractRefreshableApplicationContext`,then `AbstractRefreshableConfigApplicationContext`, then `AbstractXmlApplicationContext`) and finally to concrete class [`ClassPathXmlApplicationContext`](https://github.com/spring-projects/spring-framework/blob/main/spring-context/src/main/java/org/springframework/context/support/ClassPathXmlApplicationContext.java), which does call [`refresh()` on initalization](https://github.com/spring-projects/spring-framework/blob/main/spring-context/src/main/java/org/springframework/context/support/ClassPathXmlApplicationContext.java#L191).
+
+> Describe the collaboration between the roles as found in the source code. For example, if the "Strategy" pattern is used, describe how the context class delegates the actual implementation of an algorithm to the strategy class.
+
+The concrete classes and the abstract base class `AbstractApplicationContext` interact by allowing subclasses to call the `refresh()` method to run through the already fixed algorithm required for performing a refresh, while also allowing flexibility to define optional steps if needed. This interaction is somewhat reminiscent of the Facade design pattern, as concrete classes are able to call `refresh()` without concern over what the exact details of what refreshing does.
+
+> Identify where another class can be easily added and describe why it is useful to do so. For example, if the design pattern is the "Observer" pattern, identify where another observer class can be added and explain why it is easy and useful to add another observer class to the project.
+
+Another concrete class of `AbstractApplicationContext` can be added and therefore can call the `refresh()` template method. This allows all application contexts to standardized how refresh happens, but the optional steps can still be implemented for flexibility. For example, we could implement a new context:
+
+```java
+
+public class LoggingApplicationContext extends AbstractApplicationContext {
+	@Override
+	protected void onRefresh() {
+		logger.info("I AM REFRESHING!!!")
+	}
+}
+
+```
+
+The above class could still call refresh, with the custom `onRefresh()` method happening between `initApplicationEventMulticaster()` and `registerListeners()` -- both steps that this subclass has no concern over.
+
+## UML Diagram
+
+![uml](./uml/template/template.svg)
 
